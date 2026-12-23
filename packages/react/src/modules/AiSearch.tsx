@@ -59,7 +59,7 @@ function SearchResult(view: TurnView & { chat: ModuleChat }) {
 
 // The search bar's text and keys: Enter searches, starting a new conversation, and Escape or the
 // clear button empties the bar and the answer.
-function useSearchBar(chat: ModuleChat) {
+function useSearchBar(chat: ModuleChat, started: boolean) {
   const [text, setText] = useDraftText(chat.draft);
   const search = (question: string) => {
     setText(question);
@@ -78,7 +78,7 @@ function useSearchBar(chat: ModuleChat) {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // An input method's Escape drops the word being written, and the bar keeps the rest.
-    if (event.key === 'Escape' && text && !isImeKey(event.nativeEvent)) {
+    if (event.key === 'Escape' && (text || (started && !chat.busy)) && !isImeKey(event.nativeEvent)) {
       event.preventDefault();
       clear();
     }
@@ -147,11 +147,11 @@ export function AiSearch({ ref, ...props }: AiSearchProps) {
   const { moduleMessages } = useAiConnect();
   // A search answers one question at a time, so it keeps none across pages, even from props spread in for a chat.
   const chat = useModuleChat({ ...props, variant: null });
-  const bar = useSearchBar(chat);
+  const started = chat.turns.length > 0 || Boolean(chat.pendingQuestion);
+  const bar = useSearchBar(chat, started);
   // The search field, which the module's controls hand the focus to when they leave.
   const input = useRef<HTMLInputElement>(null);
   useModuleHandle(ref, bar.search);
-  const started = chat.turns.length > 0 || Boolean(chat.pendingQuestion);
   return (
     <ModuleAnalytics.Provider value={props.analytics}>
       <ModuleField.Provider value={input}>
